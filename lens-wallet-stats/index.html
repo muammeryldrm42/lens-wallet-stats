@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lens Wallet Stats</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f4; }
+h1 { text-align: center; }
+input, button { padding: 10px; margin: 5px; font-size: 16px; }
+button { cursor: pointer; }
+#stats { margin-top: 20px; background: #fff; padding: 20px; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+th { background: #0077ff; color: white; }
+</style>
+</head>
+<body>
+<h1>Lens Wallet Stats</h1>
+<div style="text-align:center;">
+  <input type="text" id="wallet" placeholder="Cüzdan adresini girin">
+  <button onclick="getStats()">Göster</button>
+</div>
+
+<div id="stats"></div>
+
+<script>
+async function getStats() {
+    const wallet = document.getElementById("wallet").value.trim();
+    if(!wallet) return alert("Lütfen bir cüzdan adresi girin!");
+
+    const query = `
+    query {
+      profiles(request: { ownedBy: ["${wallet}"] }) {
+        items {
+          handle
+          stats {
+            totalFollowers
+            totalFollowing
+            totalPosts
+          }
+        }
+      }
+    }`;
+
+    try {
+        const response = await fetch("https://api.lens.dev/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query })
+        });
+
+        const data = await response.json();
+        const profiles = data.data.profiles.items;
+
+        if(profiles.length === 0){
+            document.getElementById("stats").innerHTML = "<p>Profil bulunamadı.</p>";
+            return;
+        }
+
+        let html = `<table>
+        <tr>
+          <th>Handle</th>
+          <th>Followers</th>
+          <th>Following</th>
+          <th>Posts</th>
+        </tr>`;
+
+        profiles.forEach(p => {
+            html += `<tr>
+              <td>${p.handle}</td>
+              <td>${p.stats.totalFollowers}</td>
+              <td>${p.stats.totalFollowing}</td>
+              <td>${p.stats.totalPosts}</td>
+            </tr>`;
+        });
+
+        html += "</table>";
+        document.getElementById("stats").innerHTML = html;
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById("stats").innerHTML = "<p>Hata oluştu. Tekrar deneyin.</p>";
+    }
+}
+</script>
+</body>
+</html>
